@@ -1,0 +1,78 @@
+﻿路由,方法,处理函数,iOS优先级,iOS 用途 / 注意
+/,,index,SKIP,前端页面；「壳内网页」方案才需要
+/api/ping,,api_ping,P0,探活/重连（15s 心跳，连断 2 次显示重连遮罩）
+/api/visits,,api_visits,SKIP,本机访问统计
+/api/login,POST,api_login,P0,登录；⚠️ 返回 302+Set-Cookie，原生客户端要拦重定向读 cookie
+/api/logout,"GET,POST",api_logout,P1,退出登录
+/api/auth/status,,api_auth_status,P0,判断本访客是否需密码 / 是否已登录（只对本机回密码）
+/api/auth/rotate,POST,api_auth_rotate,SKIP,改访问密码，仅本机管理用
+/api/remote/status,,api_remote_status,SKIP,cloudflared 内网穿透状态
+/api/remote/start,POST,api_remote_start,SKIP,同上
+/api/remote/stop,POST,api_remote_stop,SKIP,同上
+/api/info,,api_info,P0,能力位(cuda/ffmpeg)+库根+模型列表；非本机不下发 API Key
+/api/keepawake,"GET,POST",api_keepawake,SKIP,iOS 改用 isIdleTimerDisabled
+/api/scan,POST,api_scan,SKIP,服务端目录扫描
+/api/folder/assets,,api_folder_assets,P2,单个目录的资产清单
+/api/translate_title,POST,api_translate_title,SKIP,服务端标题翻译
+/api/process,POST,api_process,P2,远程发起单作品加工（若想在手机上下单）
+/api/jobs,,api_jobs,P2,多任务列表
+/api/job/close,POST,api_job_close,SKIP,关闭任务页签
+/api/stop,POST,api_stop,SKIP,停止当前任务
+/api/status,,api_status,P2,单作品加工进度（做「远程看进度」时需要）
+/api/files,,api_files,P0,取 SRT 原文/图片；⚠️ 加 inline=1 才是内联而非下载
+/api/stream,,api_stream,P0,音频/视频流；send_file(conditional=True) 支持 Range→206
+/api/transcode,,api_transcode,P2,mkv 实时转封装；⚠️ 显式 Accept-Ranges:none，不可 seek
+/api/open_external,POST,api_open_external,SKIP,在 PC 上打开资源管理器
+/api/playlist,,api_playlist,P0,播放列表（每条含 position/duration）
+/api/playlist/delete,POST,api_playlist_delete,P1,从播放列表移除
+/api/playback/state,"GET,POST",api_playback_state,P0,续播状态读写（GET 读 / POST 合并写）
+/api/history,,api_history,P2,翻译历史列表
+/api/library,,api_library,P0,作品库（64 部；按音频文件计数）
+/api/star,POST,api_star,P1,作品星标
+/api/library/remove,POST,api_library_remove,SKIP,从作品库移除（服务端管理）
+/api/library/add,POST,api_library_add,SKIP,登记新作品
+/api/library/relink,"GET,POST",api_library_relink,SKIP,改名接回（服务端管理；iOS 不做）
+/api/work/rename_folder,POST,api_work_rename_folder,SKIP,⚠️ 高危：改磁盘目录名
+/api/library/roots/promote,POST,api_library_roots_promote,SKIP,库根提升
+/api/library/roots,GET,api_library_roots,P0,库根列表 + 目录已移走清单(missing)
+/api/library/roots/add,POST,api_library_roots_add,SKIP,新增库根
+/api/library/roots/remove,POST,api_library_roots_remove,SKIP,移除库根
+/api/library/roots/rename,POST,api_library_roots_rename,SKIP,重命名库根
+/api/library/roots/collapse,POST,api_library_roots_collapse,P2,折叠状态同步
+/api/library/roots/rescan,POST,api_library_roots_rescan,SKIP,重扫库根
+/api/library/root,"GET,POST",api_library_root,P2,单个库根详情
+/api/library/scan,POST,api_library_scan,SKIP,扫描库
+/api/work,,api_work,P0,作品详情（音轨/图片/字幕/视频）；⚠️ 必须先调它才能 /api/stream 该目录
+/api/work/cover,POST,api_work_cover,P2,指定封面
+/api/work/detect_subs,POST,api_work_detect_subs,P2,字幕探测
+/api/work/images,,api_work_images,P2,作品图集
+/api/work/rename,POST,api_work_rename,SKIP,重命名作品记录
+/api/work/star,POST,api_work_star,P1,作品星标（详情页用）
+/api/work/remove,POST,api_work_remove,SKIP,移除作品
+/api/browse,,api_browse,SKIP,本机目录浏览（iOS 无意义）
+/api/workcover,,api_workcover,P0,封面图（服务端已缩放+缓存）
+/api/thumb,,api_thumb,P0,任意图缩略图
+/api/collections,,api_collections,P1,收藏夹列表
+/api/collections/create,POST,api_collections_create,P1,新建收藏夹
+/api/collections/rename,POST,api_collections_rename,P1,重命名收藏夹
+/api/collections/delete,POST,api_collections_delete,P1,删除收藏夹
+/api/collections/items,,api_collections_items,P1,收藏夹内容
+/api/collections/add,POST,api_collections_add,P1,加入收藏夹
+/api/collections/remove,POST,api_collections_remove,P1,移出收藏夹
+/api/settings,GET,api_settings_get,P0,读设置（GET）；写设置（POST）为 P2，且只改字幕样式类字段
+/api/settings,POST,api_settings_save,P0,读设置（GET）；写设置（POST）为 P2，且只改字幕样式类字段
+/api/overlay/status,,api_overlay_status,SKIP,Win32 原生悬浮窗，iOS 自绘
+/api/overlay/show,POST,api_overlay_show,SKIP,同上
+/api/overlay/hide,POST,api_overlay_hide,SKIP,同上
+/api/overlay/push,POST,api_overlay_push,SKIP,同上
+/api/overlay/style,POST,api_overlay_style,SKIP,同上
+/api/overlay/place,POST,api_overlay_place,SKIP,同上
+/api/overlay/close,POST,api_overlay_close,SKIP,同上
+/api/llm/start,POST,api_llm_start,SKIP,拉起 Ollama（Windows 服务）
+/api/llm/pull,POST,api_llm_pull,SKIP,拉模型
+/api/oneshot/plan,POST,api_oneshot_plan,P3,批量翻译预演（远程发起）
+/api/oneshot/start,POST,api_oneshot_start,P3,批量翻译启动；⚠️ 已有任务在跑返回 409 属正常
+/api/oneshot/status,,api_oneshot_status,P3,批量进度
+/api/oneshot/stop,POST,api_oneshot_stop,P3,批量停止
+/api/subtitle（待新增）,GET,(待实现),P0,"⭐ 现有 75 个路由里没有「取字幕内容」的接口；建议新增返回 [{start,end,zh,ja}]，把「中文行在前」的口径收敛到服务端唯一一处"
+（非路由）Bearer 鉴权支持,—,-,P0,⭐ web_auth 目前只有 Cookie+HMAC，无 Authorization；建议 /api/login 支持 Bearer 并直接回 JSON

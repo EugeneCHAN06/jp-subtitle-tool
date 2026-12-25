@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ASMR 播放器">
+<meta name="theme-color" content="#FEF7FF">
+<title>ASMR 播放器（iPhone）</title>
+<style>
+:root{
+  --primary:#6750A4; --on-primary:#fff; --primary-container:#EADDFF; --on-primary-container:#21005D;
+  --secondary-container:#E8DEF8; --on-secondary-container:#1D192B;
+  --surface:#FEF7FF; --surface-low:#F7F2FA; --surface-container:#F3EDF7; --surface-high:#ECE6F0; --surface-highest:#E6E0E9;
+  --on-surface:#1D1B20; --on-variant:#49454F; --outline:#CAC4D0; --success:#386A20;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--surface);color:var(--on-surface);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;}
+body{padding-bottom:calc(92px + env(safe-area-inset-bottom));}
+.appbar{position:sticky;top:0;z-index:20;background:var(--surface);padding:calc(10px + env(safe-area-inset-top)) 16px 6px;}
+.appbar h1{font-size:22px;font-weight:600;margin:0;letter-spacing:.2px}
+.sub{font-size:12px;color:var(--on-variant);margin:4px 0 0}
+.tip{margin:8px 12px 0;padding:10px 12px;background:var(--primary-container);color:var(--on-primary-container);
+  border-radius:14px;font-size:12.5px;line-height:1.5}
+.tip b{font-weight:600}
+.actions{display:flex;gap:8px;padding:10px 12px 4px}
+.btn{flex:1;border:0;border-radius:12px;background:var(--secondary-container);color:var(--on-secondary-container);
+  font-size:13.5px;font-weight:600;padding:11px 8px}
+.btn.primary{background:var(--primary);color:var(--on-primary)}
+.section{display:flex;align-items:center;padding:12px 16px 6px}
+.section .label{font-size:13.5px;font-weight:600;color:var(--primary);flex:1}
+.section .count{font-size:11.5px;color:var(--on-variant)}
+.group{margin:2px 12px}
+.ghead{display:flex;align-items:center;padding:9px 6px;color:var(--on-surface);font-weight:600;font-size:14.5px}
+.ghead .chev{width:18px;color:var(--on-variant);font-size:13px;transition:transform .15s}
+.ghead .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ghead .c{font-size:11px;color:var(--on-variant);font-weight:400;margin-left:8px;white-space:nowrap}
+.work{margin:0 0 8px;background:var(--surface-low);border-radius:16px;overflow:hidden}
+.wrow{display:flex;align-items:center;gap:10px;padding:12px 14px}
+.wcover{width:40px;height:40px;border-radius:10px;object-fit:cover;background:var(--surface-high);flex:0 0 auto}
+.wcover.ph{display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:18px}
+.wmain{flex:1;min-width:0}
+.wname{font-size:14.5px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.wsub{font-size:11px;color:var(--on-variant);margin-top:3px}
+.wchev{color:var(--on-variant);font-size:12px;flex:0 0 auto}
+.preview{display:none;padding:0 12px 12px}
+.work.open .preview{display:block}
+.pv-top{display:flex;gap:12px}
+.pv-cover{width:96px;height:96px;border-radius:14px;object-fit:cover;background:var(--surface-high);flex:0 0 auto}
+.pv-cover.ph{display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:30px}
+.pv-info{flex:1;min-width:0;font-size:12.5px}
+.pv-info .line{margin:0 0 4px}
+.bar{height:6px;border-radius:99px;background:var(--surface-highest);overflow:hidden;margin:8px 0 6px}
+.bar i{display:block;height:100%;background:var(--primary);border-radius:99px}
+.pv-last{font-size:11px;color:var(--on-variant);line-height:1.4}
+.divider{height:1px;background:var(--outline);margin:10px 0 4px}
+.phead{display:flex;align-items:center;justify-content:space-between;padding:4px 2px;font-size:13px;color:var(--primary);font-weight:600}
+.phead .c{font-size:11px;color:var(--on-variant);font-weight:400}
+.track{display:flex;align-items:center;gap:8px;padding:9px 2px;font-size:12.5px}
+.track:active{opacity:.6}
+.track .idx{width:20px;color:var(--primary);font-size:10.5px;flex:0 0 auto}
+.track .tn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track .ts{font-size:10px;color:var(--on-variant);flex:0 0 auto}
+.track .ts.dl{color:var(--success)}
+.track .tp{width:14px;color:var(--primary);flex:0 0 auto}
+.pv-btns{display:flex;gap:8px;margin-top:10px}
+.pv-btns .btn{font-size:12.5px;padding:9px 8px}
+/* 底部播放器 */
+.player{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface-container);
+  border-radius:18px 18px 0 0;box-shadow:0 -2px 12px rgba(0,0,0,.08);
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom));}
+.p-title{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0 2px}
+.p-sub{font-size:10.5px;color:var(--on-variant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:14px}
+.p-seek{display:flex;align-items:center;gap:8px;margin:4px 0}
+.p-seek input{flex:1;accent-color:var(--primary);height:18px}
+.p-time{font-size:10.5px;color:var(--on-variant);white-space:nowrap}
+.p-ctrl{display:flex;align-items:center;justify-content:center;gap:10px}
+.icon-btn{border:0;background:var(--secondary-container);color:var(--on-secondary-container);
+  width:40px;height:40px;border-radius:99px;font-size:17px;line-height:1}
+.icon-btn.main{background:var(--primary);color:var(--on-primary);width:52px;height:52px;font-size:20px}
+.icon-btn.small{width:32px;height:32px;font-size:13px}
+.empty{padding:40px 20px;text-align:center;color:var(--on-variant);font-size:13px;line-height:1.6}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="appbar">
+  <h1>ASMR 播放器</h1>
+  <div class="sub" id="status">正在连接电脑桥接…</div>
+</div>
+<div class="tip" id="tip">在 iPhone 上点 Safari 的「分享」→「添加到主屏幕」，即可像 App 一样使用。
+  <span style="opacity:.7">（需与电脑同一 Wi-Fi）</span></div>
+<div class="actions">
+  <button class="btn" id="btnRefresh">刷新媒体库</button>
+  <button class="btn" id="btnSync">一键同步进度</button>
+</div>
+<div class="section"><div class="label">作品库 · 按分类</div><div class="count" id="libCount"></div></div>
+<div id="library"><div class="empty">加载中…</div></div>
+
+<div class="player" id="player">
+  <div class="p-title" id="pTitle">未在播放</div>
+  <div class="p-sub" id="pSubtitle"></div>
+  <div class="p-seek">
+    <input type="range" id="pSeek" min="0" max="1000" value="0">
+    <div class="p-time" id="pTime">0:00 / 0:00</div>
+  </div>
+  <div class="p-ctrl">
+    <button class="icon-btn small" id="pAminus">A-</button>
+    <button class="icon-btn" id="pPrev">⏮</button>
+    <button class="icon-btn main" id="pPlay">▶</button>
+    <button class="icon-btn" id="pNext">⏭</button>
+    <button class="icon-btn small" id="pAplus">A+</button>
+  </div>
+</div>
+<audio id="audio" preload="metadata"></audio>
+<script>
+(function(){
+"use strict";
+var lib=null, progressMap={}, byAudio={}, byTrackKey={};
+var catOpen={}, openWork="";
+var cur=null, playlist=[], curIndex=-1, cues=[], cueIdx=0, lastPostAt=0, fontSize=15;
+var $=function(id){return document.getElementById(id)};
+var audio=$("audio");
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function fmt(ms){ms=Math.max(0,ms||0);var s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),ss=s%60;
+  return (h>0?h+":"+String(m).padStart(2,"0"):String(m))+":"+String(ss).padStart(2,"0")}
+function catOf(folder){var p=String(folder||"").split("/");
+  if(p.length>=3) return p[0]+"/"+p[1];
+  return p[0]||"未分类"}
+function catTitle(k){var i=k.indexOf("/");return i>0?k.slice(i+1):k}
+function coverUrl(rel){return rel?("/api/player/cover?path="+encodeURIComponent(rel)):""}
+function audioUrl(rel){return "/api/player/audio?path="+encodeURIComponent(rel)}
+function srtUrl(rel){return "/api/player/srt?path="+encodeURIComponent(rel)}
+
+function status(t){$("status").textContent=t}
+
+function loadLibrary(refresh){
+  status("正在从电脑加载媒体库…");
+  fetch("/api/player/library"+(refresh?"?refresh=1":""),{cache:"no-store"})
+    .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})
+    .then(function(j){lib=j; catOpen={}; openWork="";
+      status("桥接 "+location.host+" · "+j.works_count+" 部作品 / "+j.tracks_count+" 音轨");
+      $("libCount").textContent=j.works_count+" 部 · "+j.tracks_count+" 轨";
+      renderLibrary(); loadProgress();})
+    .catch(function(e){status("连接失败："+e.message+"（请确认电脑 8010 桥接已启动）");
+      $("library").innerHTML='<div class="empty">无法加载媒体库<br>'+esc(e.message)+"</div>"});
+}
+function loadProgress(){
+  fetch("/api/player/progress",{cache:"no-store"}).then(function(r){return r.json()})
+    .then(function(j){progressMap={};byTrackKey={};(j.items||[]).forEach(function(it){
+      var key=(it.folder||"")+"|"+(it.track||""); byTrackKey[key]=it;
+      if(it.audio) byAudio[it.audio]=it;});
+      renderLibrary();}).catch(function(){});
+}
+function progressOf(t){return byAudio[t.audio]||byTrackKey[(t.work?t.work.folder:"")+"|"+t.name]||null}
+function listenedCount(w){var n=0;(w.tracks||[]).forEach(function(t){var p=progressOf(t);if(p&&p.position>0)n++});return n}
+function downloadedCount(w){var n=0;(w.tracks||[]).forEach(function(t){if((t.name||"").length)n++});return n}
+
+function renderLibrary(){
+  if(!lib||!lib.works){$("library").innerHTML='<div class="empty">暂无媒体库</div>';return}
+  var groups={},order=[];
+  lib.works.forEach(function(w){var c=catOf(w.folder); if(!(c in groups)){groups[c]={name:c,works:[]};order.push(c)} groups[c].works.push(w)});
+  var html="";
+  order.forEach(function(c){
+    var g=groups[c], open=(catOpen[c]!==false);
+    var tracks=0, heard=0; g.works.forEach(function(w){tracks+=(w.tracks||[]).length; heard+=listenedCount(w)});
+    html+='<div class="group" data-cat="'+esc(c)+'">';
+    html+='<div class="ghead" data-act="cat"><span class="chev">'+(open?"▾":"▸")+'</span>'
+        +'<span class="n">'+esc(catTitle(c))+'</span><span class="c">'+g.works.length+' 部 · '+tracks+' 轨 · 已听 '+heard+'</span></div>';
+    if(open) g.works.forEach(function(w){html+=workHtml(w)});
+    html+='</div>';
+  });
+  $("library").innerHTML=html;
+}
+function workHtml(w){
+  var open=(w.folder===openWork);
+  var pv=open?previewHtml(w):"";
+  var cov=coverUrl(w.cover);
+  var thumb=cov?'<img class="wcover" loading="lazy" src="'+cov+'" alt="">':'<div class="wcover ph">♪</div>';
+  return '<div class="work'+(open?' open':'')+'" data-folder="'+esc(w.folder)+'">'
+    +'<div class="wrow" data-act="work">'+thumb
+    +'<div class="wmain"><div class="wname">'+esc(w.name)+'</div><div class="wsub">'
+    +(w.tracks||[]).length+' 轨 · 已下载 '+downloadedCount(w)+' · 已听 '+listenedCount(w)+'</div></div>'
+    +'<span class="wchev">'+(open?"▴":"▾")+'</span></div>'+pv+'</div>';
+}
+function previewHtml(w){
+  var n=(w.tracks||[]).length, heard=listenedCount(w), pct=n?Math.round(heard*100/n):0;
+  var cov=coverUrl(w.cover);
+  var last="尚未开始播放";
+  var best=null;(w.tracks||[]).forEach(function(t){var p=progressOf(t);if(p&&p.position>0&&(!best||(p.updated||"")>(best.updated||"")))best=p;});
+  if(best) last="上次 "+best.track+"  "+fmt(best.position*1000)+" / "+fmt(best.duration*1000);
+  var html='<div class="preview"><div class="pv-top">'
+    +(cov?'<img class="pv-cover" src="'+cov+'" alt="">':'<div class="pv-cover ph">♪</div>')
+    +'<div class="pv-info"><div class="line">已听 '+heard+'/'+n+' · 已在库 '+n+' · '+pct+'%</div>'
+    +'<div class="bar"><i style="width:'+pct+'%"></i></div>'
+    +'<div class="pv-last">'+esc(last)+'</div></div></div>'
+    +'<div class="divider"></div><div class="phead"><span>分P</span><span class="c">共 '+n+' 个</span></div>';
+  if(!n) html+='<div class="pv-last">该作品没有可播放音轨</div>';
+  else {
+    (w.tracks||[]).slice(0,10).forEach(function(t,i){
+      var p=progressOf(t), pos=p&&p.position>0?fmt(p.position*1000)+" / ":"";
+      var st=pos?("上次 "+pos):"在线";
+      if(!p||!p.position) st="在线";
+      html+='<div class="track" data-act="track" data-folder="'+esc(w.folder)+'" data-idx="'+i+'">'
+        +'<span class="idx">'+(i+1)+'</span><span class="tn">'+esc(t.displayName||t.name)+'</span>'
+        +'<span class="ts">'+st+'</span><span class="tp">▶</span></div>';
+    });
+    if(n>10) html+='<div class="pv-last">… 还有 '+(n-10)+' 个分P</div>';
+    html+='<div class="pv-btns"><button class="btn primary" data-act="playall" data-folder="'+esc(w.folder)+'">播放全部</button>'
+      +'<button class="btn" data-act="shuffle" data-folder="'+esc(w.folder)+'">随机播放</button></div>';
+  }
+  return html+'</div>';
+}
+
+$("library").addEventListener("click",function(ev){
+  var el=ev.target; while(el&&el!==this&&!el.getAttribute("data-act")) el=el.parentNode;
+  if(!el||el===this) return;
+  var act=el.getAttribute("data-act");
+  if(act==="cat"){var cat=el.parentNode.getAttribute("data-cat");catOpen[cat]=(catOpen[cat]===false);renderLibrary();return}
+  if(act==="work"){var f=el.parentNode.getAttribute("data-folder");openWork=(openWork===f?"":f);renderLibrary();return}
+  if(act==="track"){playByIndex(el.getAttribute("data-folder"),parseInt(el.getAttribute("data-idx"),10));return}
+  if(act==="playall"){playAll(el.getAttribute("data-folder"),false);return}
+  if(act==="shuffle"){playAll(el.getAttribute("data-folder"),true);return}
+});
+
+function findWork(folder){if(!lib)return null;for(var i=0;i<lib.works.length;i++)if(lib.works[i].folder===folder)return lib.works[i];return null}
+function playAll(folder,shuffle){
+  var w=findWork(folder); if(!w||!(w.tracks||[]).length)return;
+  playlist=(w.tracks||[]).slice(); curIndex=0;
+  if(shuffle){for(var i=playlist.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=playlist[i];playlist[i]=playlist[j];playlist[j]=t}}
+  playCurrent();
+}
+function playByIndex(folder,idx){
+  var w=findWork(folder); if(!w||!(w.tracks||[]).length)return;
+  playlist=(w.tracks||[]).slice(); curIndex=Math.max(0,Math.min(idx,playlist.length-1));
+  playCurrent();
+}
+function playCurrent(){
+  if(curIndex<0||curIndex>=playlist.length)return;
+  cur=playlist[curIndex];
+  $("pTitle").textContent=(cur.work?cur.work.name+" · ":"")+(cur.displayName||cur.name||"");
+  audio.src=audioUrl(cur.audio);
+  cues=[];cueIdx=0;$("pSubtitle").textContent="";
+  loadSrt(cur);
+  var p=progressOf(cur);
+  var resume=(p?p.position*1000:0);
+  var started=false;
+  function tryPlay(){
+    if(started)return;started=true;
+    var pr=audio.play(); if(pr&&pr.catch)pr.catch(function(){});
+    if(resume>3000&&isFinite(audio.duration)&&resume<audio.duration*1000-3000)audio.currentTime=resume/1000;
+    updateMediaSession();
+  }
+  if(audio.readyState>=2)tryPlay();
+  else audio.addEventListener("loadedmetadata",tryPlay,{once:true});
+  $("pPlay").textContent="⏸";
+}
+function loadSrt(t){
+  if(!t.srt)return;
+  fetch(srtUrl(t.srt),{cache:"force-cache"}).then(function(r){if(!r.ok)throw 0;return r.text()})
+    .then(function(txt){cues=parseSrt(txt);cueIdx=0;}).catch(function(){});
+}
+function parseSrt(txt){
+  var out=[]; var blocks=String(txt).replace(/\r/g,"").split(/\n\n+/);
+  blocks.forEach(function(b){
+    var lines=b.split("\n").filter(function(x){return x.length>0});
+    if(!lines.length)return;
+    var ti=-1;
+    for(var i=0;i<Math.min(lines.length,3);i++){if(lines[i].indexOf("-->")>=0){ti=i;break}}
+    if(ti<0)return;
+    var m=lines[ti].match(/(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.](\d+)/);
+    if(!m)return;
+    var st=(+m[1]*3600+ +m[2]*60+ +m[3])*1000+ +m[4];
+    var en=(+m[5]*3600+ +m[6]*60+ +m[7])*1000+ +m[8];
+    out.push({st:st,en:en,text:lines.slice(ti+1).join("\n")});
+  });
+  return out;
+}
+function onTime(){
+  var ms=audio.currentTime*1000;
+  $("pSeek").value=audio.duration?Math.round(ms/audio.duration*1000):0;
+  $("pTime").textContent=fmt(ms)+" / "+fmt(audio.duration?audio.duration*1000:0);
+  if(cues.length&&(cueIdx>=cues.length||ms<cues[cueIdx].st||ms>cues[cueIdx].en)){
+    var lo=0,hi=cues.length-1,found=-1;
+    while(lo<=hi){var mid=(lo+hi)>>1; if(ms<cues[mid].st){hi=mid-1}else if(ms>cues[mid].en){lo=mid+1}else{found=mid;break}}
+    cueIdx=found>=0?found:Math.max(0,Math.min(lo,cues.length-1));
+  }
+  if(cues.length){var c=cues[cueIdx]; $("pSubtitle").textContent=(c&&ms>=c.st&&ms<=c.en)?c.text:"";}
+  if(ms-lastPostAt>10000){lastPostAt=ms; postProgress();}
+}
+audio.addEventListener("timeupdate",onTime);
+audio.addEventListener("pause",function(){postProgress();$("pPlay").textContent="▶"});
+audio.addEventListener("play",function(){$("pPlay").textContent="⏸"});
+audio.addEventListener("ended",function(){if(curIndex+1<playlist.length){curIndex++;playCurrent()}else{$("pPlay").textContent="▶";postProgress()}});
+audio.addEventListener("click",function(){});
+$("pPlay").onclick=function(){if(!cur)return; if(audio.paused){audio.play().catch(function(){})}else{audio.pause()}};
+$("pPrev").onclick=function(){if(!playlist.length)return;curIndex=Math.max(0,curIndex-1);playCurrent()};
+$("pNext").onclick=function(){if(!playlist.length)return;curIndex=Math.min(playlist.length-1,curIndex+1);playCurrent()};
+$("pSeek").oninput=function(){if(audio.duration)audio.currentTime=(+this.value/1000)*audio.duration};
+$("pAminus").onclick=function(){fontSize=Math.max(11,fontSize-1);$("pSubtitle").style.fontSize=fontSize+"px"};
+$("pAplus").onclick=function(){fontSize=Math.min(30,fontSize+1);$("pSubtitle").style.fontSize=fontSize+"px"};
+$("btnRefresh").onclick=function(){loadLibrary(true)};
+$("btnSync").onclick=function(){postProgress(true);loadProgress()};
+function postProgress(force){
+  if(!cur)return;
+  var body={device:"iPhone Web",items:[{audio:cur.audio,track:cur.name,position:audio.currentTime||0,duration:audio.duration||0,updated:new Date().toISOString()}]};
+  fetch("/api/player/progress",{method:"POST",headers:{"Content-Type":"application/json; charset=utf-8"},body:JSON.stringify(body)})
+    .then(function(r){if(!r.ok)throw 0;if(force)status("进度已同步到电脑")}).catch(function(){});
+}
+function updateMediaSession(){
+  if(!("mediaSession" in navigator))return;
+  try{navigator.mediaSession.metadata=new MediaMetadata({title:$("pTitle").textContent,artist:"ASMR 播放器"});}catch(e){}
+}
+loadLibrary(false);
+})();
+</script>
+</body>
+</html>

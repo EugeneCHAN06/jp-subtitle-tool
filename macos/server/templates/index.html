@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日语字幕工具</title>
+<link rel="stylesheet" href="/static/app.css">
+<script type="importmap">
+{
+  "imports": {
+    "@material/web/": "/static/mw/",
+    "lit": "/static/vendor/lit/index.js",
+    "lit/": "/static/vendor/lit/",
+    "lit-html": "/static/vendor/lit-html/lit-html.js",
+    "lit-html/": "/static/vendor/lit-html/",
+    "lit-element": "/static/vendor/lit-element/index.js",
+    "lit-element/": "/static/vendor/lit-element/",
+    "@lit/reactive-element": "/static/vendor/reactive-element/reactive-element.js",
+    "@lit/reactive-element/": "/static/vendor/reactive-element/",
+    "@lit-labs/ssr-dom-shim": "/static/vendor/ssr-dom-shim/index.js",
+    "@lit-labs/ssr-dom-shim/": "/static/vendor/ssr-dom-shim/",
+    "tslib": "/static/vendor/tslib/tslib.es6.js"
+  }
+}
+</script>
+<script type="module" src="/static/app.js"></script>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- ========== 侧边导航栏 WideNavigationRail ========== -->
+  <nav class="rail" id="rail" aria-label="主导航">
+    <div class="rail-items">
+      <button class="rail-item" data-route="play" aria-label="播放">
+        <md-ripple></md-ripple>
+        <span class="rail-indicator"></span>
+        <md-icon class="rail-icon">play_circle</md-icon>
+        <span class="rail-label">播放</span>
+      </button>
+      <button class="rail-item" data-route="translate" aria-label="翻译">
+        <md-ripple></md-ripple>
+        <span class="rail-indicator"></span>
+        <md-icon class="rail-icon">public</md-icon>
+        <span class="rail-label">翻译</span>
+      </button>
+      <button class="rail-item" data-route="autotrans" aria-label="AI自动翻译">
+        <md-ripple></md-ripple>
+        <span class="rail-indicator"></span>
+        <md-icon class="rail-icon">auto_awesome</md-icon>
+        <span class="rail-label">AI自动翻译</span>
+      </button>
+      <button class="rail-item" data-route="favorite" aria-label="收藏">
+        <md-ripple></md-ripple>
+        <span class="rail-indicator"></span>
+        <md-icon class="rail-icon">favorite</md-icon>
+        <span class="rail-label">收藏</span>
+      </button>
+      <button class="rail-item" data-route="settings" aria-label="设置">
+        <md-ripple></md-ripple>
+        <span class="rail-indicator"></span>
+        <md-icon class="rail-icon">settings</md-icon>
+        <span class="rail-label">设置</span>
+      </button>
+    </div>
+
+    <!-- 翻译进度（常驻侧边栏，点击进入一键翻译页） -->
+    <button class="rail-progress is-idle" id="railProgress" aria-label="翻译进度">
+      <md-ripple></md-ripple>
+      <span class="rp-ring"><span class="rp-pct" id="rpPct">0%</span></span>
+      <span class="rp-text">
+        <span class="rp-title" id="rpTitle">翻译空闲</span>
+        <span class="rp-sub" id="rpSub">点击查看</span>
+        <span class="rp-cur" id="rpCur"></span>
+      </span>
+    </button>
+
+    <div class="rail-foot" id="railFoot"></div>
+  </nav>
+
+  <!-- ========== 主区域 ========== -->
+  <div class="main">
+
+    <header class="topbar" id="topbar">
+      <md-icon-button id="btnMenu" aria-label="展开或折叠导航栏">
+        <md-icon>menu</md-icon>
+      </md-icon-button>
+      <h1 class="topbar-title" id="topbarTitle">播放</h1>
+      <span class="topbar-spacer"></span>
+      <md-icon-button id="btnTheme" aria-label="切换浅色/深色外观" title="切换浅色 / 深色 / 跟随系统">
+        <md-icon>dark_mode</md-icon>
+      </md-icon-button>
+      <md-icon-button id="btnAccent" aria-label="切换主题色" title="切换主题色">
+        <md-icon>palette</md-icon>
+      </md-icon-button>
+      <md-icon-button id="btnOneshot" aria-label="一键翻译（把还没翻译的全部翻完）" title="一键翻译">
+        <md-icon>auto_awesome</md-icon>
+      </md-icon-button>
+      <md-icon-button id="btnMore" aria-label="更多选项">
+        <md-icon>more_vert</md-icon>
+      </md-icon-button>
+    </header>
+
+    <div class="viewport" id="viewport">
+
+      <!-- ---------- 播放（首页） ---------- -->
+      <section class="page" id="page-play" data-key="play">
+        <div class="page-inner">
+          <div class="section-head">
+            <span class="section-title">作品库
+              <span class="muted small" id="libRootCount"></span>
+              <span class="muted small sync-time-tag" id="syncTimeLabel"></span>
+            </span>
+            <span class="head-actions">
+              <button class="text-action" id="btnSyncProgress" title="从 NAS / 同步文档拉取最新进度并写回本机进度">手动同步进度</button>
+              <button class="text-action" id="btnImportRoot">添加母文件夹</button>
+            </span>
+          </div>
+          <div class="lib-bar" id="libBar" hidden>
+            <div class="lib-root">
+              <md-icon>folder_open</md-icon>
+              <code id="libRootPath"></code>
+            </div>
+            <button class="text-action" id="btnRescan">重新扫描</button>
+          </div>
+          <div id="worksWrap">
+            <div class="works-grid" id="worksGrid"></div>
+            <div id="worksEmpty"></div>
+          </div>
+
+          <div class="section-head">
+            <span class="section-title">媒体库</span>
+          </div>
+          <div class="m3-list">
+            <button class="list-item" data-nav="library:all">
+              <md-ripple></md-ripple>
+              <span class="leading"><md-icon>inbox</md-icon></span>
+              <span class="texts">
+                <span class="primary">全部</span>
+                <span class="supporting" id="subAll">加载中…</span>
+              </span>
+              <md-icon class="trailing">chevron_right</md-icon>
+            </button>
+            <button class="list-item" data-nav="library:starred">
+              <md-ripple></md-ripple>
+              <span class="leading"><md-icon>star</md-icon></span>
+              <span class="texts">
+                <span class="primary">已加星标</span>
+                <span class="supporting" id="subStar">加载中…</span>
+              </span>
+              <md-icon class="trailing">chevron_right</md-icon>
+            </button>
+          </div>
+
+          <div class="section-head">
+            <span class="section-title">我的播放列表</span>
+            <button class="text-action" id="btnNewColl">新建</button>
+          </div>
+          <div class="m3-list" id="collectionsList"></div>
+
+          <div class="section-head">
+            <span class="section-title">最近添加</span>
+          </div>
+          <div class="m3-list" id="recentList"></div>
+        </div>
+        <md-fab class="page-fab" id="fabNewPlaylist" data-act="new-collection" aria-label="新建播放列表">
+          <md-icon slot="icon">edit</md-icon>
+        </md-fab>
+      </section>
+
+      <!-- ---------- 翻译 ---------- -->
+      <section class="page" id="page-translate" data-key="translate">
+        <div class="page-inner wide">
+          <div class="two-col">
+
+            <div class="col">
+              <div class="panel">
+                <div class="panel-title">处理模式</div>
+                <div class="mode-grid">
+                  <md-filter-chip id="modeBind" label="绑定字幕" selected>
+                    <md-icon slot="icon">subtitles</md-icon>
+                  </md-filter-chip>
+                  <md-filter-chip id="modeTrans" label="识别翻译">
+                    <md-icon slot="icon">record_voice_over</md-icon>
+                  </md-filter-chip>
+                </div>
+                <div class="muted small" id="modeHint">
+                  绑定现有字幕文件（.srt/.vtt/.lrc/.txt），不跑识别与翻译，直接出成品
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-title">文件</div>
+                <div class="row">
+                  <md-outlined-text-field class="grow" id="folder" label="文件夹路径"
+                    placeholder="/Volumes/NAS/Media 或 ~/Downloads/作品" supporting-text="扫描后会列出其中所有音频"></md-outlined-text-field>
+                  <md-filled-tonal-button id="btnScan">
+                    <md-icon slot="icon">search</md-icon>扫描
+                  </md-filled-tonal-button>
+                </div>
+                <div class="file-list" id="fileList">
+                  <div class="empty-hint">尚未扫描。填入文件夹路径后点击“扫描”。</div>
+                </div>
+                <div class="row between wrap">
+                  <label class="check-field">
+                    <md-checkbox id="selAll" touch-target="wrapper"></md-checkbox>
+                    <span>全选</span>
+                  </label>
+                  <span class="muted" id="fileCount"></span>
+                </div>
+                <div class="muted small" id="lrcHint"></div>
+
+                <div id="subSourceBox" hidden>
+                  <div class="subsrc-head">
+                    <span>字幕文件（按同名自动配对）</span>
+                  </div>
+                  <div class="subsrc-list" id="subSourceList"></div>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-title">封面与字幕预览</div>
+                <div class="preview-row">
+                  <button class="preview-cover" id="previewCoverBtn" aria-label="选择封面图片">
+                    <md-icon class="ph">image</md-icon>
+                    <img id="previewCover" alt="" hidden>
+                  </button>
+                  <div class="preview-side">
+                    <div class="muted small" id="previewHint">扫描文件夹后，这里显示当前封面与已有字幕的开头几行</div>
+                    <div class="sub-preview" id="subPreview"></div>
+                  </div>
+                </div>
+                <div class="muted small" id="coverPickTitle" hidden>
+                  点下面的图片即可设为封面（只列当前文件夹里的图片）
+                </div>
+                <div class="cover-pick" id="coverPick"></div>
+              </div>
+
+              <div class="panel" id="panelAsr">
+                <div class="panel-title">语音识别</div>
+                <md-filled-select id="engine" label="引擎" class="field"></md-filled-select>
+                <md-filled-select id="model" label="模型" class="field"></md-filled-select>
+                <md-filled-select id="device" label="设备" class="field"></md-filled-select>
+                <div class="muted small" id="engineHint"></div>
+              </div>
+
+              <div class="panel" id="panelMt">
+                <div class="panel-title">翻译</div>
+                <md-filled-select id="tengine" label="翻译引擎" class="field"></md-filled-select>
+                <div id="dsKeyWrap">
+                  <md-outlined-text-field class="field grow" id="key" type="password"
+                    label="DeepSeek Key（可选）" placeholder="sk-..."></md-outlined-text-field>
+                </div>
+                <div id="localModelWrap" hidden>
+                  <md-filled-select id="localModel" label="本地模型" class="field"></md-filled-select>
+                  <div class="muted small" id="localHint"></div>
+                </div>
+                <md-outlined-text-field class="field grow" id="context" label="翻译上下文（可选）"
+                  placeholder="如：这是关于恋爱的 ASMR 作品"></md-outlined-text-field>
+                <label class="check-field">
+                  <md-switch id="llmFallback"></md-switch>
+                  <span>本地模型不可用时改用 DeepSeek 兜底</span>
+                </label>
+                <div class="muted small" id="llmFallbackHint">
+                  关掉后：本地模型（Ollama）起不来时字幕会保留日文原文，成品看着正常但没翻译过
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-title">输出</div>
+                <div class="switch-grid">
+                  <!-- md-switch 没有 label slot：写在标签里的文字不会渲染，
+                       必须用外部 label 包住（同样的坑在 md-checkbox 上也踩过） -->
+                  <label class="check-field">
+                    <md-switch id="genMp3" selected></md-switch><span>MP3 歌词</span>
+                  </label>
+                  <label class="check-field">
+                    <md-switch id="genMkv"></md-switch><span>MKV</span>
+                  </label>
+                  <label class="check-field">
+                    <md-switch id="genMp4"></md-switch><span>MP4</span>
+                  </label>
+                  <label class="check-field">
+                    <md-switch id="hardSub"></md-switch><span>硬字幕</span>
+                  </label>
+                  <label class="check-field">
+                    <md-switch id="addRomaji"></md-switch><span>添加罗马音行</span>
+                  </label>
+                  <label class="check-field">
+                    <md-switch id="keepAwake"></md-switch><span>运行时阻止休眠</span>
+                  </label>
+                </div>
+                <md-filled-select id="mode" label="字幕模式" class="field"></md-filled-select>
+                <md-outlined-text-field class="field grow" id="fontSize" type="number"
+                  label="字号" value="24"></md-outlined-text-field>
+                <md-outlined-text-field class="field grow" id="cover" label="封面图片路径（可选）"
+                  placeholder="留空则用音频内嵌封面"></md-outlined-text-field>
+                <md-outlined-text-field class="field grow" id="outDir" label="输出目录（可选）"
+                  placeholder="留空 = 音频同目录"></md-outlined-text-field>
+                <div class="row mid">
+                  <md-outlined-text-field class="grow" id="title" label="标题（可选）"
+                    placeholder="留空 = 文件名"></md-outlined-text-field>
+                  <md-outlined-button id="btnTrTitle">
+                    <md-icon slot="icon">translate</md-icon>翻译标题
+                  </md-outlined-button>
+                </div>
+                <label class="check-field">
+                  <md-switch id="autoTitle"></md-switch><span>扫描后自动翻译标题（标题为空时）</span>
+                </label>
+                <div class="muted small" id="titleHint">标题会写进 MP3 歌词与历史记录；翻译引擎用上面「翻译」面板的设置</div>
+              </div>
+
+              <md-filled-button id="startBtn" class="block-btn">
+                <md-icon slot="icon">play_arrow</md-icon>开始处理
+              </md-filled-button>
+              <md-outlined-button id="stopBtn" class="block-btn" hidden>
+                <md-icon slot="icon">stop</md-icon>停止任务
+              </md-outlined-button>
+              <md-outlined-button id="closeTabBtn" class="block-btn" hidden>
+                <md-icon slot="icon">close</md-icon>关闭这个翻译页
+              </md-outlined-button>
+            </div>
+
+            <div class="col">
+              <div class="panel">
+                <div class="panel-title">进度</div>
+                <md-linear-progress id="bar" value="0" max="1"></md-linear-progress>
+                <div class="row between">
+                  <span class="muted" id="progressText">0 / 0</span>
+                  <span class="muted" id="jobState">空闲</span>
+                </div>
+              </div>
+
+              <div class="panel grow-panel">
+                <div class="panel-title">
+                  日志
+                  <button class="text-action" id="btnClearLog">清空</button>
+                </div>
+                <div class="log" id="log"></div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-title">结果</div>
+                <div id="results"><div class="empty-hint">暂无结果</div></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- AI 自动翻译 ---------- -->
+      <section class="page" id="page-autotrans" data-key="autotrans">
+        <div class="page-inner">
+          <!-- 1. 目录来源 -->
+          <div class="section-head">
+            <span class="section-title">要处理的内容</span>
+            <span class="muted small">输入文件夹路径，或用「选择文件夹」</span>
+          </div>
+          <div class="m3-list" id="atDirs"></div>
+
+          <!-- 2. 独立设置区 -->
+          <div class="section-head">
+            <span class="section-title">本页设置</span>
+            <span class="muted small">独立于「设置」页，随改随存</span>
+          </div>
+          <div class="m3-list surface-form" id="atSettings"></div>
+
+          <!-- 3. 开始 / 进度 -->
+          <div class="section-head">
+            <span class="section-title">执行</span>
+          </div>
+          <div class="m3-list" id="atRun"></div>
+
+          <div class="section-head">
+            <span class="section-title">作品进度</span>
+            <span class="muted small" id="atWorkHead"></span>
+          </div>
+          <div class="m3-list" id="atWorks"></div>
+
+          <div class="section-head"><span class="section-title">日志</span></div>
+          <div class="panel"><div class="log" id="atLog"></div></div>
+        </div>
+      </section>
+
+      <!-- ---------- 收藏 ---------- -->
+      <section class="page" id="page-favorite" data-key="favorite">
+        <div class="page-inner">
+          <div class="section-head"><span class="section-title">已加星标</span></div>
+          <div class="m3-list" id="favList"></div>
+          <div class="section-head"><span class="section-title">历史记录</span></div>
+          <div class="m3-list" id="historyList"></div>
+        </div>
+      </section>
+
+      <!-- ---------- 设置 ---------- -->
+      <section class="page" id="page-settings" data-key="settings">
+        <div class="page-inner">
+          <div class="section-head"><span class="section-title">识别默认值</span></div>
+          <div class="m3-list surface-form" id="setRec"></div>
+
+          <div class="section-head"><span class="section-title">翻译默认值</span></div>
+          <div class="m3-list surface-form" id="setTrans"></div>
+
+          <div class="section-head"><span class="section-title">作品库</span></div>
+          <div class="m3-list surface-form" id="setLibrary"></div>
+
+          <div class="section-head"><span class="section-title">跨设备进度同步</span>
+            <span class="muted small">与 iPad / 安卓 / PC 共用 _ASMR播放器同步.txt</span></div>
+          <div class="m3-list surface-form" id="setSync"></div>
+
+          <div class="section-head"><span class="section-title">悬浮字幕</span>
+            <span class="muted small">⌘⇧C / Ctrl+Shift+C 快速调出</span></div>
+          <div class="m3-list surface-form" id="setFloat"></div>
+
+          <div class="section-head"><span class="section-title">外网访问</span>
+            <span class="muted small">出门在外也能连回家（需要访问密码）</span></div>
+          <div class="m3-list surface-form" id="setRemote"></div>
+
+          <div class="section-head"><span class="section-title">电源</span></div>
+          <div class="m3-list surface-form" id="setPower"></div>
+
+          <div class="section-head"><span class="section-title">本地模型（Qwen）</span></div>
+          <div class="m3-list surface-form" id="setLocal"></div>
+
+          <div class="section-head"><span class="section-title">维护与关于</span></div>
+          <div class="m3-list surface-form" id="setAbout"></div>
+        </div>
+      </section>
+
+    </div><!-- /viewport -->
+  </div><!-- /main -->
+
+  <!-- ========== 底部导航栏（窄屏 / 手机） ========== -->
+  <nav class="navbar" id="navbar" aria-label="主导航">
+    <div class="nav-items">
+      <button class="nav-item" data-route="play" aria-label="播放">
+        <md-ripple></md-ripple>
+        <span class="nav-indicator"><md-icon>play_circle</md-icon></span>
+        <span class="nav-label">播放</span>
+      </button>
+      <button class="nav-item" data-route="translate" aria-label="翻译">
+        <md-ripple></md-ripple>
+        <span class="nav-indicator"><md-icon>public</md-icon></span>
+        <span class="nav-label">翻译</span>
+      </button>
+      <button class="nav-item" data-route="autotrans" aria-label="AI自动翻译">
+        <md-ripple></md-ripple>
+        <span class="nav-indicator"><md-icon>auto_awesome</md-icon></span>
+        <span class="nav-label">AI翻译</span>
+      </button>
+      <button class="nav-item" data-route="favorite" aria-label="收藏">
+        <md-ripple></md-ripple>
+        <span class="nav-indicator"><md-icon>favorite</md-icon></span>
+        <span class="nav-label">收藏</span>
+      </button>
+      <button class="nav-item" data-route="settings" aria-label="设置">
+        <md-ripple></md-ripple>
+        <span class="nav-indicator"><md-icon>settings</md-icon></span>
+        <span class="nav-label">设置</span>
+      </button>
+    </div>
+  </nav>
+<!-- ============ 常驻播放操作台 ============
+     放在 .app 之内（position:fixed 所以不受父级布局影响），
+     这样切到任何页面都还在 —— 控制条不该随页面消失。
+     只在有东西播放过之后才浮出（wkSyncBar 里按 src 判断），平时不占屏幕。
+     详情页的 #wkAudio 是「真正的播放器」，这里只做遥控 + 状态镜像。 -->
+<div class="pbar" id="pbar" hidden>
+  <div class="pbar-main">
+    <button class="pbar-info" id="pbarInfo" aria-label="展开播放列表">
+      <span class="pbar-cover" id="pbarCover"><md-icon>music_note</md-icon></span>
+      <span class="pbar-texts">
+        <span class="pbar-title" id="pbarTitle">未播放</span>
+        <span class="pbar-sub" id="pbarSub"></span>
+      </span>
+    </button>
+    <span class="pbar-flex"></span>
+    <span class="pbar-time" id="pbarTime">--:-- / --:--</span>
+    <button class="pbar-pill" id="pbarSpeed" title="切换播放倍速">1.0x</button>
+    <md-icon-button id="pbarFloatSub" aria-label="开关悬浮字幕" title="开关悬浮字幕（右键/长按调样式）"><md-icon>subtitles</md-icon></md-icon-button>
+    <md-icon-button id="pbarMode" aria-label="播放模式"><md-icon>repeat</md-icon></md-icon-button>
+    <md-icon-button id="pbarPrev" aria-label="上一首"><md-icon>skip_previous</md-icon></md-icon-button>
+    <md-icon-button id="pbarPlay" class="pbar-play" aria-label="播放/暂停"><md-icon>play_arrow</md-icon></md-icon-button>
+    <md-icon-button id="pbarNext" aria-label="下一首"><md-icon>skip_next</md-icon></md-icon-button>
+    <md-icon-button id="pbarList" aria-label="播放列表"><md-icon>queue_music</md-icon></md-icon-button>
+    <md-icon-button id="pbarClose" aria-label="收起控制条"><md-icon>expand_more</md-icon></md-icon-button>
+  </div>
+  <div class="pbar-track"><div class="pbar-fill" id="pbarFill"></div></div>
+  <div class="pbar-list" id="pbarListBox" hidden>
+    <div class="pbar-list-head">
+      <span class="section-title" id="pbarListTitle">播放列表</span>
+      <span class="pbar-flex"></span>
+      <span class="muted small" id="pbarListCount"></span>
+    </div>
+    <div class="pbar-list-body" id="pbarListBody"></div>
+  </div>
+</div>
+
+</div><!-- /app -->
+
+<!-- ========== 「继续播放」浮条 / 心跳重连遮罩（2026-11-30 改造） ==========
+     两段 DOM 都放在 .app **之外**（与 #pbarFab 同级）：
+       · .app 有 transform（页面切换动画），会让内部 position:fixed 的定位基准
+         从视口变成 .app 的盒子，放进里面会偏位；
+       · 浮条是「启动/刷新后继续上次进度」的入口，由 app.js 的
+         pbLoadResume() 在 GET /api/playback/state 拿到有效位置后显示；
+       · 遮罩由 hbPing() 在连续 2 次 /api/ping 失败后显示、恢复后自动重载。
+     两者默认 hidden —— 没有播放记录 / 服务正常时完全不占屏幕、不影响布局。 -->
+<div id="resumeCard" class="resume-bar" hidden role="status" aria-live="polite">
+  <span class="resume-icon"><md-icon>history</md-icon></span>
+  <span class="resume-texts">
+    <span class="resume-title" id="resumeTitle">继续播放</span>
+    <span class="resume-sub" id="resumeSub"></span>
+  </span>
+  <span class="resume-flex"></span>
+  <button type="button" class="resume-go" id="resumeGo">继续播放</button>
+  <button type="button" class="resume-dismiss" id="resumeIgnore">忽略</button>
+</div>
+
+<!-- 心跳重连遮罩：只盖 UI，不打断正在播放的音频；恢复后自动 location.reload() -->
+<div id="hbOverlay" class="hb-overlay" hidden role="alert" aria-live="assertive">
+  <div class="hb-card">
+    <span class="hb-spinner" aria-hidden="true"></span>
+    <div class="hb-title">后台服务连接中断，正在重连…</div>
+    <div class="hb-sub">正在恢复与后台服务的连接，当前播放不会中断；恢复后页面会自动刷新。</div>
+  </div>
+</div>
+
+<!-- 播放条「收起」之后的召回入口。
+     ⭐ 「收起」是单向门 —— 控制条自己不会回来（除非开始播下一首），
+     没有这个圆钮用户点完收起就再也找不到播放控制了。
+     只在「确实有歌在放」且「控制条已收起」时显示，和播放条互斥。
+     ⚠️ 必须放在 .app **之外**：.app 有 transform（页面切换动画），
+     会让内部 position:fixed 的定位基准从视口变成 .app 的盒子，
+     宽屏时左边还会被侧边栏挤偏（实测 right:16px 算出来不是贴屏幕右边）。
+     播放条本身不受影响 —— 它要的就是「贴在内容区左边」。 -->
+<button class="pbar-fab" id="pbarFab" hidden aria-label="展开播放控制条" title="展开播放控制条（Ctrl+P）">
+  <md-icon>play_circle</md-icon>
+</button>
+
+<md-dialog id="dlg" class="dlg">
+  <div slot="headline" id="dlgTitle">标题</div>
+  <div slot="content" id="dlgBody"></div>
+  <div slot="actions">
+    <md-text-button id="dlgCancel">取消</md-text-button>
+    <md-filled-button id="dlgOk">确定</md-filled-button>
+  </div>
+</md-dialog>
+
+<!-- 选择器对话框：目录浏览 / 封面选择共用 -->
+<md-dialog id="dlgPick">
+  <div slot="headline" id="pickTitle">选择</div>
+  <div slot="content" id="pickBody"></div>
+  <div slot="actions">
+    <md-text-button id="pickCancel">取消</md-text-button>
+    <md-filled-button id="pickOk">确定</md-filled-button>
+  </div>
+</md-dialog>
+
+<div class="snackbar" id="snackbar"></div>
+
+</body>
+</html>

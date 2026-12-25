@@ -1,0 +1,62 @@
+# macOS / Windows 杂项
+.DS_Store
+Thumbs.db
+desktop.ini
+._*
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# 运行时数据、日志与本地数据库（切勿提交）
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.log
+.subtitle_tool/
+covers/
+player_progress.json
+overlay_pos.json
+overlay_settings.json
+
+# 构建与二进制产物
+dist/
+build/
+build-dev/
+build-mac/
+*.app/
+*.exe
+*.dmg
+*.ipa
+macos/bin/
+windows/bin/
+ffmpeg
+ffprobe
+
+# Xcode & iOS 签名凭据
+xcuserdata/
+*.xcuserstate
+DerivedData/
+ios/SubtitlePad/signing.env
+*.mobileprovision
+*.p12
+*.cer
+
+# 媒体与个人作品文件（防误提交）
+*.mp3
+*.wav
+*.flac
+*.m4a
+*.mp4
+*.mkv
+*.mov
+*.srt
+*.vtt
+*.ass
+*.lrc
