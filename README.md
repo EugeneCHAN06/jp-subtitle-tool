@@ -22,6 +22,10 @@
 | :---: | :---: |
 | ![桌面作品库](docs/screenshots/mac-library.png) | ![桌面播放器与橙色竖线](docs/screenshots/mac-player.png) |
 
+| 悬浮双语台词（可拖动 / 桌面置顶） | 悬浮字幕外观设置（`Ctrl+Shift+C`） |
+| :---: | :---: |
+| ![桌面悬浮台词](docs/screenshots/mac-floating-subtitle.png) | ![悬浮字幕设置面板](docs/screenshots/mac-floating-panel.png) |
+
 <details>
 <summary>展开查看：识别与翻译工作台</summary>
 
@@ -31,9 +35,13 @@
 
 ### iPad 端（SubtitlePad）
 
-| 作品库 | 播放器（底部橙色竖线为台词位置） | 设置与主题外观 |
+| 作品库 | 播放控制与人声橙色竖线 | 纯音频双语字幕播放 |
 | :---: | :---: | :---: |
-| ![iPad 作品库](docs/screenshots/ipad-library.png) | ![iPad 播放器](docs/screenshots/ipad-player.png) | ![iPad 设置](docs/screenshots/ipad-settings.png) |
+| ![iPad 作品库](docs/screenshots/ipad-library.png) | ![iPad 播放器](docs/screenshots/ipad-player.png) | ![iPad 音频双语字幕](docs/screenshots/ipad-audio-player.png) |
+
+| 三击伪熄屏播放（黑屏看台词 + 定时） | 离线缓存与续播 / 待同步 | 设置与主题外观 |
+| :---: | :---: | :---: |
+| ![iPad 熄屏播放](docs/screenshots/ipad-sleep-playback.png) | ![iPad 离线缓存](docs/screenshots/ipad-offline-cache.png) | ![iPad 设置](docs/screenshots/ipad-settings.png) |
 
 ## 目录结构
 
