@@ -49,7 +49,7 @@ TOOL_DIR = os.path.dirname(APP_DIR)
 
 # ---- 播放器屏幕截图（配合现有 scrcpy 操作，只读取屏幕，不控制设备）----
 ADB_PATH = os.environ.get("ADB_PATH", "adb")
-ADB_SERIAL = "79645CA1"           # HiBy R6PRO；不在线时自动探测唯一设备
+ADB_SERIAL = os.environ.get("ADB_SERIAL", "")   # 留空时自动探测唯一已连接设备
 SCREEN_CACHE_SEC = 0.5            # 截图缓存：500ms 内不重复调用 adb
 SCREEN_TIMEOUT_SEC = 3            # adb screencap 超时
 SCREEN_JPEG_QUALITY = 82

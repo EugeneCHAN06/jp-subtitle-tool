@@ -13,8 +13,29 @@ echo "==> Syncing runtime (server, bin, .venv) to $RUNTIME_ROOT (outside ~/Docum
 mkdir -p "$RUNTIME_ROOT"
 rm -rf "$RUNTIME_ROOT/server" "$RUNTIME_ROOT/bin"
 cp -cR "$PROJECT_ROOT/server" "$RUNTIME_ROOT/server"
-cp -cR "$PROJECT_ROOT/bin" "$RUNTIME_ROOT/bin"
+if [[ -d "$PROJECT_ROOT/bin" ]]; then
+  cp -cR "$PROJECT_ROOT/bin" "$RUNTIME_ROOT/bin"
+else
+  mkdir -p "$RUNTIME_ROOT/bin"
+  for tool in ffmpeg ffprobe; do
+    tool_path="$(command -v "$tool" 2>/dev/null || true)"
+    if [[ -z "$tool_path" ]]; then
+      for cand in "/opt/homebrew/bin/$tool" "/usr/local/bin/$tool"; do
+        [[ -x "$cand" ]] && { tool_path="$cand"; break; }
+      done
+    fi
+    if [[ -n "$tool_path" ]]; then
+      ln -sf "$tool_path" "$RUNTIME_ROOT/bin/$tool"
+    else
+      echo "WARN: $tool not found in macos/bin or PATH (install via: brew install ffmpeg)"
+    fi
+  done
+fi
 if [[ ! -x "$RUNTIME_ROOT/.venv/bin/python" ]]; then
+  if [[ ! -x "$PROJECT_ROOT/.venv/bin/python" ]]; then
+    echo "ERROR: $PROJECT_ROOT/.venv not found. Run: cd macos && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt"
+    exit 1
+  fi
   rm -rf "$RUNTIME_ROOT/.venv"
   cp -cR "$PROJECT_ROOT/.venv" "$RUNTIME_ROOT/.venv"
 fi

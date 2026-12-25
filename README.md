@@ -47,11 +47,12 @@
 
 ```text
 .
-├── windows/    Windows 桌面版（Web 后端 + 系统托盘 + 桌面窗口壳 / exe 打包脚本）
-├── macos/      macOS 移植版（Swift AppKit 原生外壳 + 置顶悬浮字幕 + MLX-Whisper 后端）
-├── ios/        iPadOS / Mac Catalyst 客户端（SwiftUI Xcode 工程 SubtitlePad）
-├── bridge/     进度同步桥接服务（默认 8010 端口，同步各端播放进度）
-└── docs/       数据库表结构、接口清单与演示截图
+├── AI_DEPLOY.md  面向 AI 编程助手的快速部署手册（探测、安装、验收、排错）
+├── windows/      Windows 桌面版（Web 后端 + 系统托盘 + 桌面窗口壳 / exe 打包脚本）
+├── macos/        macOS 移植版（Swift AppKit 原生外壳 + 置顶悬浮字幕 + MLX-Whisper 后端）
+├── ios/          iPadOS / Mac Catalyst 客户端（SwiftUI Xcode 工程 SubtitlePad）
+├── bridge/       进度同步桥接服务（默认 8010 端口，同步各端播放进度）
+└── docs/         数据库表结构、接口清单与演示截图
 ```
 
 各平台的安装和运行方式见对应目录下的说明：
@@ -60,6 +61,16 @@
 - [macOS 版说明](macos/README.md)
 - [iPad / iOS 版说明](ios/README.md)
 - [进度同步服务说明](bridge/README.md)
+
+## 让 AI 帮你快速部署
+
+仓库根目录附带了一份面向 AI 编程助手的部署手册：[AI_DEPLOY.md](AI_DEPLOY.md)，里面整理了环境探测命令、端口与环境变量表、各端打包步骤、验收方式以及常见坑。
+
+如果你在用 Antigravity、Claude Code、Cursor、Codex 或 Gemini CLI 等工具，拉下仓库后直接发给它一句即可：
+
+```text
+请先完整阅读根目录的 AI_DEPLOY.md，探测我的环境并向我确认要装哪几个端，然后按文档帮我部署并逐项验证。
+```
 
 ## 配置与隐私提醒
 
